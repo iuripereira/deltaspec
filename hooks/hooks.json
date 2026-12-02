@@ -1,0 +1,59 @@
+{
+  "description": "Hooks do deltaspec. Memória de projeto (ADR-0050): injeta o índice e registra o início da sessão no SessionStart e cobra o fato da frente no Stop; repo sem .claude/memory/ não sente nada. Guarda de sessão concorrente (R124, delta-113): registra a sessão no SessionStart, pede confirmação antes de escrever no checkout e na branch de outra sessão viva e apaga o registro no SessionEnd.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/memoria/scripts/memoria.py\" injetar \"$CLAUDE_PROJECT_DIR\""
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/memoria/scripts/parada.py\" --registrar \"$CLAUDE_PROJECT_DIR\""
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/.claude/hooks/guarda-sessao.py\" --registrar"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/.claude/hooks/guarda-sessao.py\" --encerrar"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/.claude/hooks/guarda-sessao.py\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/memoria/scripts/parada.py\" \"$CLAUDE_PROJECT_DIR\""
+          }
+        ]
+      }
+    ]
+  }
+}
